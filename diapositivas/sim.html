@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--straw);outline-
 <div id="src"></div>
 </div>
 <div class="glass" id="ctrl">
-<div class="seg" role="group" aria-label="Puntos a lanzar"><button data-n="1000" aria-pressed="false">1 mil</button><button data-n="10000" aria-pressed="true">10 mil</button><button data-n="50000" aria-pressed="false">50 mil</button></div>
+<div class="seg" role="group" aria-label="Puntos a lanzar"><button data-n="10000" aria-pressed="false">10 mil</button><button data-n="100000" aria-pressed="true">100 mil</button><button data-n="500000" aria-pressed="false">500 mil</button></div>
 <button id="go">Lanzar puntos</button>
 <label class="lvl"><span id="lvlTxt">Nivel del agua: lleno</span><input type="range" id="drop" min="0" max="60" value="0"></label>
 </div>
@@ -148,12 +148,13 @@ function makeLake(p){
   let pw=.8,k;
   if(p.max&&p.mean){let lo=.05,hi=6;for(let it=0;it<40;it++){const m=(lo+hi)/2;if(meanR(m)>p.mean/p.max)lo=m;else hi=m}pw=(lo+hi)/2;k=p.max}
   else if(p.max)k=p.max;else k=p.mean/meanR(pw);
-  const Dm=k,r=mulberry(p.seed||1),n1=r()*9,n2=r()*9,s0=Math.min(a,b);
+  let Dm=k;const r=mulberry(p.seed||1),n1=r()*9,n2=r()*9,s0=Math.min(a,b);
   const E=new Float32Array(N);
   for(let i=0;i<G;i++)for(let j=0;j<G;j++){const c=i*G+j,x=X0+(i+.5)*cx,z=Z0+(j+.5)*cz;
     E[c]=ins[c]?-k*Math.pow(Din[c]/dmax,pw):Math.min(1,Dout[c]/(.35*s0))*Dm*.35*(1+.4*Math.sin(x/a*4+n1)*Math.sin(z/b*3+n2))+Dm*.01}
   const elev=(x,z)=>{let fi=(x-X0)/cx-.5,fj=(z-Z0)/cz-.5;fi=Math.max(0,Math.min(G-1.001,fi));fj=Math.max(0,Math.min(G-1.001,fj));
     const i=fi|0,j=fj|0,u=fi-i,v=fj-j,c=i*G+j;return E[c]*(1-u)*(1-v)+E[c+G]*u*(1-v)+E[c+1]*(1-u)*v+E[c+G+1]*u*v};
+  if(p.rep){let V=0;for(let c=0;c<N;c++)if(ins[c])V+=-E[c]*dA;const f=p.rep/V;for(let c=0;c<N;c++)if(ins[c])E[c]*=f;Dm*=f;k*=f}// el fondo se escala para que el volumen sea el publicado
   const K=200,vol=new Float64Array(K+1),area=new Float64Array(K+1);
   for(let m=0;m<=K;m++){const w=-Dm*m/K;let V=0,A=0;for(let c=0;c<N;c++){const e=E[c];if(e<w){V+=(w-e)*dA;A+=dA}}vol[m]=V;area[m]=A}
   return{...p,a,b,D:Dm,Dm,elev,E,G,X0,Z0,cx,cz,K,vol,area,poly,EX:Math.max(2,Math.round(a/(5*Dm)))};
@@ -233,10 +234,10 @@ cv.addEventListener('wheel',e=>{e.preventDefault();stopAuto();orb.tDist*=Math.ex
 const clampD=()=>{const m=Math.hypot(L.a,L.b);orb.tDist=Math.max(m*.7,Math.min(m*6,orb.tDist))};
 
 /* ---------- Monte Carlo 3D ---------- */
-let run=null,N=10000,shown={v:0};
+let run=null,N=100000,autoT=0,shown={v:0};
 function clearPts(){for(const o of[ptsIn,ptsOut]){o.n=0;o.geometry.setDrawRange(0,0)}streak.geometry.setDrawRange(0,0)}
 function addPt(o,x,y,z){if(o.n>=CAP)return;const a=o.geometry.attributes.position;a.setXYZ(o.n,x,y*L.EX,z);o.n++;o.geometry.setDrawRange(0,o.n);a.needsUpdate=true}
-function startRun(){clearPts();run={n:N,i:0,hit:0,drop:lvl.tgt,fall:[],per:Math.max(1,Math.ceil(N/(reduce?1:240))),every:Math.max(1,Math.ceil(N/CAP))};$('go').disabled=true;$('go').textContent='Midiendo…'}
+function startRun(){clearPts();run={n:N,i:0,hit:0,drop:lvl.tgt,fall:[],per:Math.max(1,Math.ceil(N/(reduce?1:300))),every:Math.max(1,Math.ceil(N/CAP))};$('go').disabled=true;$('go').textContent='Midiendo…'}
 function stepRun(dt){
   const r=run;if(!r)return;const end=Math.min(r.n,r.i+r.per),H=(B.y1-B.y0);
   for(;r.i<end;r.i++){const x=uni(B.x0,B.x1),z=uni(B.z0,B.z1),y=uni(B.y0,B.y1),inn=L.elev(x,z)<y;if(inn)r.hit++;
@@ -251,7 +252,7 @@ function show(r,done){const n=Math.max(1,r.i),p=r.hit/n,V=B.V*p,se=B.V*Math.sqrt
   $('vol').innerHTML=fv(V)+'<small>'+U.u+'</small>';$('pm').textContent=(done?'':'Midiendo… ')+'± '+fv(1.96*se,1)+' '+U.u+' (95% de confianza)';
   $('prog').firstChild.style.width=(r.i/r.n*100)+'%';$('kIn').textContent=fmt(r.hit)+' de '+fmt(r.i);
   const ref=L.rep&&!r.drop?L.rep:volAt(r.drop);$('kRefL').textContent=L.rep&&!r.drop?'Dato publicado':'Valor exacto del modelo';$('kRef').textContent=fv(ref)+' '+U.u;
-  $('kErr').textContent=fmt(Math.abs(V-ref)/ref*100,1)+'%'}
+  $('kErr').textContent=done?fmt(Math.abs(V-ref)/ref*100,1)+'%':'midiendo…'}
 
 /* ---------- riesgo ---------- */
 const TB={P:744,sP:144,Q:958,sQ:392,E:1616,O:121,sill:3807.5,low:3806.7,high:3811.8,mean:3809.7},RHO=.7;
@@ -292,7 +293,7 @@ $('legend').innerHTML=`<span><i class="dot" style="background:${COLS.ok}"></i>ba
 /* ---------- controles ---------- */
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{N=+b.dataset.n;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('go').onclick=startRun;
-$('drop').oninput=()=>{lvl.tgt=+$('drop').value/100*L.Dm;run=null;clearPts();box.material.opacity=0;$('go').disabled=false;$('go').textContent='Lanzar puntos';
+$('drop').oninput=()=>{clearTimeout(autoT);lvl.tgt=+$('drop').value/100*L.Dm;run=null;clearPts();box.material.opacity=0;$('go').disabled=false;$('go').textContent='Lanzar puntos';
   $('lvlTxt').textContent=lvl.tgt<.005?'Nivel del agua: lleno':`Nivel del agua: −${fmt(lvl.tgt,lvl.tgt<10?1:0)} m`;$('vol').textContent='—';$('pm').textContent='El nivel cambió: lanza los puntos';$('prog').firstChild.style.width='0';setBox(lvl.tgt);colorTerrain(lvl.tgt)};
 function loadLake(id){const p=LAKES.find(q=>q.id===id)||LAKES[0];L=makeLake(p);pickUnit(L.vol[0]);run=null;
   buildScene();$('drop').value=0;lvl.cur=lvl.tgt=0;$('lvlTxt').textContent='Nivel del agua: lleno';setBox(0);colorTerrain(0);clearPts();
@@ -300,7 +301,7 @@ function loadLake(id){const p=LAKES.find(q=>q.id===id)||LAKES[0];L=makeLake(p);p
   $('vol').textContent='—';$('pm').textContent='Presiona “Lanzar puntos”';$('prog').firstChild.style.width='0';$('kIn').textContent='—';
   $('kRefL').textContent=p.rep?'Dato publicado':'Valor exacto del modelo';$('kRef').textContent=fv(p.rep||L.vol[0])+' '+U.u;$('kErr').textContent='—';
   $('risk').innerHTML=riskHTML();$('src').innerHTML=p.src.length?'Fuente: '+p.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · '):'Laguna de ejemplo';
-  $('go').disabled=false;$('go').textContent='Lanzar puntos';drawMap();setTimeout(startRun,reduce?0:1300);
+  $('go').disabled=false;$('go').textContent='Lanzar puntos';drawMap();clearTimeout(autoT);autoT=setTimeout(startRun,reduce?0:1300);
 }
 
 /* ---------- bucle ---------- */
