@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medidor 3D de agua en lagunas: exposición</title>
+<meta name="claude:search" content="Presentación de diapositivas animadas sobre un medidor de agua en lagunas con algoritmos probabilísticos: integración numérica, Monte Carlo y Las Vegas. Incluye animaciones de puntos al azar, convergencia del error, quicksort aleatorio, un modelo del nivel de un lago con datos publicados y un simulador 3D en vivo dentro de una diapositiva. Parecido a una exposición universitaria o una charla técnica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04121f;--bg2:#082238;--ink:#eaf4fb;--mute:#93abbd;--lake:#2b8fe0;--cyan:#5fd3ff;--straw:#e8bf52;--red:#ff6a4d;--green:#3ccf7e;--line:#18374f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#020a12;color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+#deck{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:1600px;height:900px;transform-origin:center;background:radial-gradient(120% 90% at 70% 10%,#0b2c47 0%,var(--bg) 55%,#020a12 100%);overflow:hidden;border-radius:6px}
+#topo{position:absolute;inset:0;opacity:.35;pointer-events:none}
+.slide{position:absolute;inset:0;padding:70px 90px 80px;visibility:hidden;opacity:0;transition:opacity .6s,visibility 0s .6s,transform .8s cubic-bezier(.2,.8,.2,1),filter .6s;transform:scale(1.04);filter:blur(8px)}
+.slide.on{visibility:visible;opacity:1;transform:none;filter:none;transition:opacity .6s,visibility 0s,transform .8s cubic-bezier(.2,.8,.2,1),filter .6s}
+.slide.past{transform:scale(.94) translateX(-60px)}
+.slide .a{opacity:0;transform:translateY(34px)}
+.slide.on .a{animation:up .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d,0)*.12s + .15s)}
+@keyframes up{to{opacity:1;transform:none}}
+.slide.on .pop{animation:pop .7s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:calc(var(--d,0)*.12s + .15s)}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.02;letter-spacing:-.01em}
+h1{font-size:92px;font-weight:900}
+h2{font-size:58px;font-weight:800;max-width:1300px}
+h3{font-size:28px;font-weight:700}
+p{margin:0}
+.k{color:var(--mute);font-size:22px;font-weight:600;margin-bottom:14px}
+.lead{font-size:28px;line-height:1.45;color:#cfe0ec;max-width:1150px;margin-top:22px}
+.cy{color:var(--cyan)}.st{color:var(--straw)}.rd{color:var(--red)}.gr{color:var(--green)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:38px;align-items:start}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:46px}
+.card{background:#0b2639cc;border:1px solid var(--line);border-radius:22px;padding:28px 30px;backdrop-filter:blur(6px)}
+.card p{font-size:22px;line-height:1.45;color:#cfe0ec}
+.num{font:900 96px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.num small{font-size:.38em;font-weight:700;margin-left:6px}
+.src{position:absolute;left:90px;bottom:34px;font-size:16px;color:var(--mute);max-width:1300px}
+.src a{color:var(--mute)}
+pre{font:500 22px/1.55 'JetBrains Mono',monospace;background:#020c16;border:1px solid var(--line);border-radius:18px;padding:24px 28px;margin:0;color:#d6e8f5;white-space:pre}
+pre b{color:var(--cyan);font-weight:600}pre i{color:#6f8aa0;font-style:normal}
+.eq{font:600 40px/1.3 'JetBrains Mono',monospace;background:#020c16;border:1px solid var(--line);border-radius:18px;padding:26px 32px;display:inline-block}
+canvas{display:block}
+.cv{background:#03101bcc;border:1px solid var(--line);border-radius:22px}
+.hudc{display:flex;gap:34px;margin-top:18px;font-size:22px;color:var(--mute)}
+.hudc b{display:block;font:800 44px/1.1 Archivo,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:21px;margin-top:30px}
+th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:18px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:3px 12px;border-radius:99px;font-size:16px;font-weight:700}
+.t-d{background:#13405f;color:#9fd8ff}.t-a{background:#4a3a10;color:#ffd86b}.t-s{background:#4b1d16;color:#ffb3a3}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:70px;position:relative}
+.steps::before{content:"";position:absolute;left:6%;right:6%;top:44px;height:3px;background:linear-gradient(90deg,var(--cyan),var(--straw));opacity:.5}
+.step{position:relative;background:#0b2639;border:1px solid var(--line);border-radius:22px;padding:24px 24px 26px}
+.step span{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--cyan);color:#04121f;font:900 26px Archivo;margin-bottom:16px;box-shadow:0 0 24px #5fd3ff88}
+.step h3{font-size:30px;margin-bottom:10px}.step p{font-size:23px;line-height:1.4;color:#cfe0ec}.step em{display:block;margin-top:12px;font-style:normal;font-weight:700;font-size:17px}
+.flow{display:grid;grid-template-columns:220px 1fr 110px;gap:16px;align-items:center;font-size:22px;margin:14px 0}
+.flow .bar{height:34px;border-radius:9px;transform-origin:left;transform:scaleX(0)}
+.slide.on .flow .bar{animation:grow 1.4s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d,0)*.15s + .4s)}
+@keyframes grow{to{transform:scaleX(1)}}
+ul.big{margin:30px 0 0;padding:0;list-style:none;display:grid;gap:22px}
+ul.big li{font-size:27px;line-height:1.4;padding-left:46px;position:relative;color:#d8e7f2}
+ul.big li::before{content:"";position:absolute;left:0;top:12px;width:22px;height:22px;border-radius:50%;background:var(--cyan);box-shadow:0 0 18px var(--cyan)}
+ul.big li.w::before{background:var(--straw);box-shadow:0 0 18px var(--straw)}
+ul.big li.x::before{background:var(--red);box-shadow:0 0 18px var(--red)}
+.refs{font-size:19px;line-height:1.5;color:#cfe0ec;display:grid;gap:12px;margin-top:30px}
+.refs a{color:var(--cyan)}
+#frame{position:absolute;left:40px;top:76px;width:1520px;height:764px;border:1px solid var(--line);border-radius:20px;background:#041120}
+#ui{position:fixed;right:18px;bottom:14px;display:flex;gap:8px;z-index:5}
+#ui button{font:600 15px Inter,sans-serif;min-width:44px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #1d3e57;background:#0a2235e6;color:var(--ink);cursor:pointer}
+#ui button:focus-visible{outline:3px solid var(--straw)}
+#count{position:fixed;left:18px;bottom:24px;font:600 15px Inter,sans-serif;color:var(--mute);z-index:5}
+#bar{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--cyan),var(--straw));transition:width .6s;z-index:5}
+.btn{font:700 20px Inter,sans-serif;padding:12px 22px;border-radius:12px;border:0;background:var(--lake);color:#fff;cursor:pointer;margin-top:16px}
+.glow{text-shadow:0 0 40px #5fd3ff88}
+@media(prefers-reduced-motion:reduce){.slide,.slide .a,.slide.on .a,.slide.on .pop,.flow .bar{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}
+</style></head><body>
+<div id="bar"></div>
+<div id="deck"><div id="stage">
+<svg id="topo" viewBox="0 0 1600 900" preserveAspectRatio="none"></svg>
+
+<!-- 1 portada -->
+<section class="slide" data-anim="cover">
+<canvas id="cvCover" width="1600" height="900" style="position:absolute;inset:0"></canvas>
+<div style="position:relative;max-width:820px;margin-top:40px">
+<p class="k a" style="--d:0">Universidad Nacional del Altiplano · Ingeniería de Sistemas</p>
+<h1 class="a glow" style="--d:1">Medidor 3D de agua en lagunas del Perú</h1>
+<p class="lead a" style="--d:2">Cuánta agua hay y cuánto riesgo corre, con algoritmos probabilísticos: <span class="cy">numérico</span>, <span class="st">Monte Carlo</span> y <span class="rd">Las Vegas</span>.</p>
+<div class="a" style="--d:3;margin-top:46px;font-size:21px;line-height:1.7;color:var(--mute)">
+<div><b style="color:var(--ink)">Curso:</b> Análisis y Diseño de Algoritmos</div>
+<div><b style="color:var(--ink)">Docente:</b> Allca Mamani Ubaldo</div>
+<div><b style="color:var(--ink)">Presenta:</b> Huamantuma Aviles David · Semestre V · Puno, 2026</div>
+</div></div>
+<p class="src" style="left:auto;right:90px;bottom:96px;text-align:right">Cada punto cae al azar sobre el contorno real del lago Titicaca</p>
+</section>
+
+<!-- 2 problema -->
+<section class="slide">
+<p class="k a">El problema</p>
+<h2 class="a" style="--d:1">En el altiplano nadie sabe con certeza cuánta agua queda, ni cuándo se vuelve peligrosa</h2>
+<div class="cols3">
+<div class="card pop" style="--d:3"><div class="num cy"><span data-count="990">0</span><small>hm³</small></div><p>guarda la laguna Lagunillas en Puno, de donde sale el agua de riego de la región (IMARPE, 2015).</p></div>
+<div class="card pop" style="--d:4"><div class="num st"><span data-count="88">0</span><small>cm</small></div><p>bajo su nivel promedio histórico estaba el Titicaca en mayo de 2026, según el boletín de Senamhi.</p></div>
+<div class="card pop" style="--d:5"><div class="num rd"><span data-count="1800" data-sep>0</span></div><p>personas murieron como mínimo en Huaraz en 1941, cuando se desbordó la laguna Palcacocha.</p></div>
+</div>
+<p class="src">Fuentes: IMARPE–PELT (2015) · Senamhi, boletín hidrológico de mayo de 2026 · Stuart-Smith et al., Nature Geoscience (2021)</p>
+</section>
+
+<!-- 3 cómo funciona -->
+<section class="slide">
+<p class="k a">Cómo funciona</p>
+<h2 class="a" style="--d:1">Cuatro pasos: de un mapa a una probabilidad</h2>
+<div class="steps">
+<div class="step pop" style="--d:2"><span>1</span><h3>Elegir la laguna</h3><p>En el mapa del Perú, con su tamaño y profundidad publicados.</p></div>
+<div class="step pop" style="--d:3"><span>2</span><h3>Lanzar puntos al azar</h3><p>Miles de puntos dentro de una caja que envuelve el agua.</p><em class="cy">Numérico · Monte Carlo</em></div>
+<div class="step pop" style="--d:4"><span>3</span><h3>Volumen ± error</h3><p>Fracción de puntos en el agua × volumen de la caja.</p></div>
+<div class="step pop" style="--d:5"><span>4</span><h3>Simular el futuro</h3><p>10,000 décadas posibles del lago dan la probabilidad de sequía.</p><em class="st">Monte Carlo</em></div>
+</div>
+<p class="lead a" style="--d:6">Y para el reporte, los sondeos de profundidad se ordenan con <span class="rd">quicksort aleatorio</span> (Las Vegas).</p>
+</section>
+
+<!-- 4 numerico -->
+<section class="slide" data-anim="num">
+<p class="k a">Algoritmo numérico probabilístico</p>
+<h2 class="a" style="--d:1">El volumen es el área por la profundidad promedio en puntos al azar</h2>
+<div class="cols" style="grid-template-columns:1.25fr 1fr">
+<div class="a" style="--d:2"><canvas id="cvNum" class="cv" width="800" height="440" style="width:100%"></canvas>
+<div class="hudc"><div><b id="nN">0</b>sondeos</div><div><b id="nH">0</b>profundidad media (m)</div><div><b id="nV" class="cy">0</b>área del corte (m²)</div></div></div>
+<div class="a" style="--d:3">
+<div class="eq" style="font-size:34px">V ≈ A · <span class="cy">(1/n)·Σ h(xᵢ, zᵢ)</span></div>
+<pre style="margin-top:24px"><b>funcion</b> int_prob(h, n, caja):
+   suma ← 0
+   <b>para</b> i ← 1 <b>hasta</b> n:
+      x, z ← uniforme(caja)
+      suma ← suma + h(x, z)
+   <b>devolver</b> A_caja · suma / n</pre>
+<p class="lead" style="font-size:22px;margin-top:18px">Es el mismo <span class="cy">int_prob</span> del curso, llevado de una dimensión a dos.</p>
+</div></div>
+</section>
+
+<!-- 5 monte carlo 3D -->
+<section class="slide" data-anim="hit">
+<p class="k a">Monte Carlo: acierto o fallo</p>
+<h2 class="a" style="--d:1">Lanzamos puntos dentro de una caja: la fracción que cae en el agua da el volumen</h2>
+<div class="cols" style="grid-template-columns:1.25fr 1fr">
+<div class="a" style="--d:2"><canvas id="cvHit" class="cv" width="800" height="440" style="width:100%"></canvas>
+<div class="hudc"><div><b id="hN">0</b>puntos</div><div><b id="hIn" class="cy">0</b>en el agua</div><div><b id="hE">0</b>estimado (m²)</div><div><b id="hR">0</b>real (m²)</div></div><p style="font-size:18px;color:var(--mute);margin-top:10px">Es un corte de la laguna, así que da el área; en 3D, el mismo método da el volumen.</p></div>
+<div class="a" style="--d:3">
+<div class="eq" style="font-size:34px">V ≈ V<sub>caja</sub> · <span class="cy">aciertos</span> / n</div>
+<div class="eq" style="font-size:24px;margin-top:18px;white-space:nowrap">error₉₅ ≈ 1.96 · V<sub>caja</sub> · √(p(1−p)/n)</div>
+<ul class="big" style="margin-top:26px">
+<li class="a" style="--d:4">Punto <span class="cy">azul</span>: bajo la superficie y sobre el fondo.</li>
+<li class="w a" style="--d:5">Punto <span class="st">ámbar</span>: en el aire o dentro de la tierra.</li>
+</ul></div></div>
+</section>
+
+<!-- 6 convergencia -->
+<section class="slide" data-anim="conv">
+<p class="k a">¿Cuántos puntos hacen falta?</p>
+<h2 class="a" style="--d:1">Diez veces más puntos reducen el error a menos de un tercio</h2>
+<div class="cols" style="grid-template-columns:1.5fr 1fr">
+<div class="a" style="--d:2"><canvas id="cvConv" class="cv" width="900" height="520" style="width:100%"></canvas></div>
+<div class="a" style="--d:3">
+<div class="card"><p>Corremos <b class="cy">200 mediciones</b> independientes con cada tamaño de muestra y medimos el error real contra el valor exacto.</p></div>
+<div class="card" style="margin-top:22px"><p>La curva sigue a <b class="st">1/√n</b>: el algoritmo se comporta como predice la teoría.</p></div>
+<div class="hudc" id="convTxt" style="margin-top:26px"></div>
+</div></div>
+</section>
+
+<!-- 7 las vegas -->
+<section class="slide" data-anim="sort">
+<p class="k a">Algoritmo Las Vegas</p>
+<h2 class="a" style="--d:1">Quicksort con pivote al azar: siempre acierta, solo cambia cuánto trabaja</h2>
+<div class="cols" style="grid-template-columns:1.5fr 1fr">
+<div class="a" style="--d:2"><canvas id="cvSort" class="cv" width="900" height="460" style="width:100%"></canvas>
+<div class="hudc"><div><b id="sC">0</b>comparaciones</div><div><b id="sR">—</b>ejecuciones anteriores</div></div>
+<button class="btn" id="sAgain">Ordenar otra vez</button></div>
+<div class="a" style="--d:3">
+<pre style="font-size:20px">quicksort(T, i, j):
+   <b>si</b> i &lt; j:
+      p ← uniforme_entero(i, j) <i>// azar</i>
+      l ← pivotear(T, i, j, p)
+      quicksort(T, i, l−1)
+      quicksort(T, l+1, j)</pre>
+<p class="lead" style="font-size:22px">40 sondeos de profundidad ordenados de más a menos profundo. El caso promedio es <b class="st">O(n log n)</b> para cualquier entrada: ningún orden de los datos lo hace lento a propósito.</p>
+</div></div>
+</section>
+
+<!-- 8 datos -->
+<section class="slide">
+<p class="k a">Datos reales</p>
+<h2 class="a" style="--d:1">Con 10,000 puntos, el cálculo queda a pocos puntos porcentuales del dato oficial</h2>
+<table class="a" style="--d:2;font-size:23px">
+<tr><th>Laguna</th><th>Fuente</th><th class="r">Dato oficial</th><th class="r">Nuestro cálculo</th></tr>
+<tr><td><b>Titicaca</b> · Puno</td><td>Lima-Quispe et al., 2025</td><td class="r">958 km³</td><td class="r cy"><b>≈ 930 km³</b></td></tr>
+<tr><td><b>Lagunillas</b> · Puno</td><td>IMARPE–PELT, 2015</td><td class="r">990 hm³</td><td class="r cy"><b>≈ 990 hm³</b></td></tr>
+<tr><td><b>Parón</b> · Áncash</td><td>ANA, 2020</td><td class="r">52.9 hm³</td><td class="r cy"><b>≈ 53 hm³</b></td></tr>
+<tr><td><b>Palcacocha</b> · Áncash</td><td>ANA, 2020</td><td class="r">17.4 hm³</td><td class="r cy"><b>≈ 17.4 hm³</b></td></tr>
+<tr><td><b>Chinancocha</b> (Llanganuco)</td><td>ANA, 2020</td><td class="r">11.7 hm³</td><td class="r cy"><b>≈ 11.7 hm³</b></td></tr>
+</table>
+<p class="lead a" style="--d:3;font-size:22px">1 hm³ = 1 millón de m³. Datos de batimetrías oficiales: área, largo, ancho, profundidad máxima y volumen. El Titicaca usa su orilla real; en las demás la orilla es aproximada con el largo y ancho medidos.</p>
+<p class="src">ANA (2020) Lagunas: reservas de agua dulce en Áncash · IMARPE–PELT (2015) · Lima-Quispe et al. (2025) · contorno del Titicaca: Natural Earth</p>
+</section>
+
+<!-- 9 modelo titicaca -->
+<section class="slide">
+<p class="k a">Monte Carlo del lago Titicaca</p>
+<h2 class="a" style="--d:1">Cada año simulado sortea lluvia y ríos, y el balance mueve el nivel</h2>
+<div class="cols" style="grid-template-columns:1.1fr 1fr">
+<div class="a" style="--d:2">
+<div class="eq" style="font-size:32px">ΔH = (<span class="cy">P</span> + <span class="cy">Q</span> − <span class="st">E</span> − <span class="st">O</span>) / 1000</div>
+<div style="margin-top:30px">
+<p style="font-size:20px;color:var(--cyan);font-weight:700;margin:0">Entra agua</p>
+<div class="flow" style="--d:1"><span>Lluvia sobre el lago</span><span class="bar" style="width:46%;background:var(--cyan)"></span><span>744 mm</span></div>
+<div class="flow" style="--d:2"><span>Ríos que llegan</span><span class="bar" style="width:59%;background:var(--cyan)"></span><span>958 mm</span></div>
+<p style="font-size:20px;color:var(--straw);font-weight:700;margin:10px 0 0">Sale agua</p>
+<div class="flow" style="--d:3"><span>Evaporación</span><span class="bar" style="width:100%;background:var(--straw)"></span><span>1,616 mm</span></div>
+<div class="flow" style="--d:4"><span>Desaguadero</span><span class="bar" style="width:7.5%;background:var(--straw)"></span><span>121 mm</span></div>
+</div>
+<p style="font-size:19px;color:var(--mute);margin-top:12px">Promedios anuales 1982–2016, en mm sobre el área del lago. Lluvia σ = 144 mm, ríos σ = 392 mm.</p>
+</div>
+<div class="a" style="--d:3">
+<div style="display:grid;gap:16px">
+<div class="card" style="padding:20px 24px"><span class="tag t-d">dato publicado</span><p style="margin-top:8px">Lluvia, ríos, evaporación, salida; umbral del Desaguadero 3,807.5 m; niveles de 1943 y 1986; nivel de sep. 2026: 3,808.53 m.</p></div>
+<div class="card" style="padding:20px 24px"><span class="tag t-a">ajuste</span><p style="margin-top:8px">La salida por el Desaguadero crece cuando el lago sube.</p></div>
+<div class="card" style="padding:20px 24px"><span class="tag t-s">supuesto</span><p style="margin-top:8px">Lluvia y ríos van juntos (correlación 0.7) y cada año es independiente.</p></div>
+</div></div></div>
+<p class="src">Lima-Quispe et al., Hydrology and Earth System Sciences (2025) · Frontiers in Water (2026) · Senamhi (2026)</p>
+</section>
+
+<!-- 10 validacion -->
+<section class="slide" data-anim="val">
+<p class="k a">Validación</p>
+<h2 class="a" style="--d:1">Antes de predecir, el modelo tiene que reproducir la historia</h2>
+<div class="cols">
+<div class="card pop" style="--d:2"><p style="color:var(--mute)">Nivel medio del lago</p>
+<div class="num cy" style="font-size:80px"><span id="vMean">—</span><small>m</small></div><p>simulado en 100,000 años · el estudio reporta <b>3,809.7 m</b></p></div>
+<div class="card pop" style="--d:3"><p style="color:var(--mute)">Rango del nivel en un siglo</p>
+<div class="num st" style="font-size:80px"><span id="vRange">—</span><small>m</small></div><p>simulado · observado de 1943 a 1986: <b>5.1 m</b></p></div>
+</div>
+<p class="lead a" style="--d:4">Dos parámetros se calibran con la historia: la escala de la salida, para acertar el nivel medio, y la correlación lluvia–ríos, para acertar cuánto varía el lago en un siglo.</p>
+</section>
+
+<!-- 11 resultados -->
+<section class="slide" data-anim="res">
+<p class="k a">Resultados · 10,000 futuros simulados desde septiembre de 2026</p>
+<h2 class="a" style="--d:1">En la próxima década, el riesgo del Titicaca es la sequía, más que la inundación</h2>
+<div class="cols" style="grid-template-columns:1fr 1.5fr;gap:40px">
+<div style="display:grid;gap:18px">
+<div class="card pop" style="--d:2;padding:20px 26px"><div class="num st" style="font-size:72px"><span id="rS">—</span><small>%</small></div><p>baja del umbral: el Desaguadero se queda sin agua</p></div>
+<div class="card pop" style="--d:3;padding:20px 26px"><div class="num rd" style="font-size:72px"><span id="rL">—</span><small>%</small></div><p>baja más que en la sequía récord de 1943</p></div>
+<div class="card pop" style="--d:4;padding:20px 26px"><div class="num cy" style="font-size:72px"><span id="rH">—</span><small>%</small></div><p>sube sobre el nivel de la inundación de 1986</p></div>
+</div>
+<div class="a" style="--d:3"><svg id="fanR" viewBox="0 0 860 560" style="width:100%;height:auto"></svg></div>
+</div>
+</section>
+
+<!-- 12 simulador -->
+<section class="slide" data-anim="live">
+<p class="k a" style="margin:-40px 0 0">Demostración en vivo · elige una laguna y lanza los puntos</p>
+<iframe id="frame" title="Simulador 3D de agua en lagunas" loading="lazy"></iframe>
+</section>
+
+<!-- 13 limitaciones -->
+<section class="slide">
+<p class="k a">Honestidad del modelo</p>
+<h2 class="a" style="--d:1">Lo que este sistema no puede decir</h2>
+<ul class="big">
+<li class="w a" style="--d:2">Fuera del Titicaca, la forma del fondo es aproximada.</li>
+<li class="w a" style="--d:3">El modelo del lago no ve tendencias ni varios años secos seguidos.</li>
+<li class="x a" style="--d:4">No damos probabilidad de aluvión en Palcacocha: no existen datos para calcularla.</li>
+<li class="x a" style="--d:5">Los umbrales de color del semáforo son nuestros, no oficiales.</li>
+</ul>
+</section>
+
+<!-- 14 conclusiones -->
+<section class="slide">
+<p class="k a">Conclusiones</p>
+<h2 class="a" style="--d:1">Tres algoritmos probabilísticos convertidos en una alerta de agua</h2>
+<div class="cols3">
+<div class="card pop" style="--d:2"><h3 class="cy">Numérico</h3><p style="margin-top:12px">Estima el volumen con error de 1–3% usando 20,000 puntos, y su error baja como 1/√n.</p></div>
+<div class="card pop" style="--d:3"><h3 class="st">Monte Carlo</h3><p style="margin-top:12px">Responde con probabilidades: 1 de cada 4 futuros del Titicaca cruza el umbral de sequía en 10 años.</p></div>
+<div class="card pop" style="--d:4"><h3 class="rd">Las Vegas</h3><p style="margin-top:12px">Ordena los sondeos siempre bien; el azar del pivote solo cambia el trabajo, no la respuesta.</p></div>
+</div>
+<p class="lead a" style="--d:5">Con más mediciones públicas (batimetrías, caudales) el mismo sistema podría dar alertas para cada laguna del país.</p>
+</section>
+
+<!-- 15 referencias -->
+<section class="slide">
+<p class="k a">Referencias</p>
+<h2 class="a" style="--d:1">Fuentes de los datos</h2>
+<div class="refs a" style="--d:2">
+<div>Autoridad Nacional del Agua (2020). <i>Lagunas: reservas de agua dulce en Áncash. Resultados de estudios de batimetría en 38 lagunas glaciares.</i> <a href="https://repositorio.ana.gob.pe/handle/20.500.12543/4718" target="_blank" rel="noopener">repositorio.ana.gob.pe</a></div>
+<div>Chura Cruz, R. et al. (2015). <i>Monitoreo ecológico y limnológico de la laguna Lagunillas, Lampa – Puno.</i> IMARPE–PELT. <a href="https://app.ingemmet.gob.pe/biblioteca/pdf/IT-IMARPE-56.pdf" target="_blank" rel="noopener">IT-IMARPE-56</a></div>
+<div>Lima-Quispe, N. et al. (2025). Modeling Lake Titicaca's water balance: the dominant roles of precipitation and evaporation. <i>Hydrology and Earth System Sciences</i>, 29, 655. <a href="https://hess.copernicus.org/articles/29/655/2025/" target="_blank" rel="noopener">hess-29-655-2025</a></div>
+<div>Senamhi (2026). <i>Boletín hidrológico mensual a nivel nacional, mayo 2026.</i> <a href="https://www.senamhi.gob.pe/load/file/02609SENA-179.pdf" target="_blank" rel="noopener">senamhi.gob.pe</a></div>
+<div><i>Frontiers in Water</i> (2026). Assessing the potential transition of Lake Titicaca. <a href="https://www.frontiersin.org/journals/water/articles/10.3389/frwa.2026.1781345/full" target="_blank" rel="noopener">doi:10.3389/frwa.2026.1781345</a></div>
+<div>Stuart-Smith, R. et al. (2021). <i>Nature Geoscience</i>, Lake Palcacocha. <a href="https://par.nsf.gov/servlets/purl/10299146" target="_blank" rel="noopener">doi:10.1038/s41561-021-00686-4</a> · Somos-Valenzuela, M. et al. (2016). <i>HESS</i>, 20, 2519. <a href="https://hess.copernicus.org/articles/20/2519/2016/hess-20-2519-2016.pdf" target="_blank" rel="noopener">hess-20-2519-2016</a></div>
+<div style="color:var(--mute)">Nivel del 8 de septiembre de 2026 (3,808.53 m): dato de Senamhi difundido por El Búho. Contorno del Titicaca: Natural Earth. Límites departamentales: juaneladio/peru-geojson.</div>
+</div>
+</section>
+
+</div></div>
+<div id="count"></div>
+<div id="ui"><button id="prev" aria-label="Diapositiva anterior">←</button><button id="next" aria-label="Diapositiva siguiente">→</button><button id="fs">Pantalla completa</button></div>
+
+<script>
+{
+const TITI=[[-69.295,-16.265],[-69.351,-16.249],[-69.39,-16.21],[-69.377,-16.2],[-69.383,-16.183],[-69.404,-16.193],[-69.424,-16.183],[-69.476,-16.215],[-69.496,-16.207],[-69.511,-16.19],[-69.488,-16.155],[-69.416,-16.075],[-69.432,-16.039],[-69.434,-16.019],[-69.445,-16.005],[-69.49,-16.012],[-69.543,-15.991],[-69.647,-15.981],[-69.699,-15.936],[-69.703,-15.936],[-69.706,-15.929],[-69.698,-15.924],[-69.69,-15.921],[-69.682,-15.917],[-69.696,-15.894],[-69.722,-15.92],[-69.765,-15.893],[-69.776,-15.852],[-69.785,-15.825],[-69.804,-15.815],[-69.822,-15.786],[-69.857,-15.81],[-69.862,-15.873],[-69.809,-15.895],[-69.804,-15.917],[-69.866,-15.927],[-69.89,-15.912],[-69.9,-15.879],[-69.932,-15.881],[-70.015,-15.855],[-70.01,-15.81],[-70.018,-15.786],[-70.037,-15.767],[-70.041,-15.735],[-70.035,-15.706],[-70.008,-15.697],[-69.99,-15.706],[-69.973,-15.704],[-69.967,-15.666],[-69.94,-15.635],[-69.929,-15.6],[-69.942,-15.582],[-69.939,-15.567],[-69.911,-15.588],[-69.89,-15.618],[-69.874,-15.631],[-69.857,-15.652],[-69.861,-15.664],[-69.863,-15.676],[-69.851,-15.69],[-69.841,-15.703],[-69.795,-15.728],[-69.756,-15.723],[-69.795,-15.669],[-69.778,-15.674],[-69.775,-15.663],[-69.809,-15.652],[-69.95,-15.41],[-69.942,-15.377],[-69.923,-15.373],[-69.89,-15.37],[-69.863,-15.347],[-69.846,-15.353],[-69.835,-15.361],[-69.814,-15.35],[-69.812,-15.34],[-69.878,-15.322],[-69.885,-15.302],[-69.826,-15.292],[-69.808,-15.298],[-69.795,-15.306],[-69.761,-15.3],[-69.73,-15.3],[-69.713,-15.289],[-69.716,-15.278],[-69.747,-15.266],[-69.74,-15.244],[-69.707,-15.247],[-69.658,-15.296],[-69.649,-15.315],[-69.644,-15.347],[-69.612,-15.355],[-69.567,-15.358],[-69.533,-15.382],[-69.472,-15.431],[-69.445,-15.488],[-69.424,-15.489],[-69.39,-15.47],[-69.364,-15.488],[-69.39,-15.491],[-69.338,-15.541],[-69.319,-15.563],[-69.294,-15.569],[-69.293,-15.578],[-69.296,-15.591],[-69.301,-15.621],[-69.284,-15.634],[-69.234,-15.671],[-69.168,-15.669],[-69.158,-15.686],[-69.185,-15.69],[-69.18,-15.713],[-69.145,-15.723],[-69.104,-15.729],[-69.078,-15.759],[-69.031,-15.8],[-69.013,-15.837],[-69.008,-15.867],[-69.009,-15.889],[-69.02,-15.923],[-68.96,-15.933],[-68.924,-15.94],[-68.907,-15.929],[-68.863,-15.943],[-68.787,-15.954],[-68.777,-15.967],[-68.767,-15.988],[-68.784,-16.0],[-68.822,-16.013],[-68.845,-16.042],[-68.857,-16.059],[-68.911,-16.067],[-68.853,-16.173],[-68.852,-16.202],[-68.838,-16.22],[-68.816,-16.194],[-68.783,-16.185],[-68.713,-16.215],[-68.664,-16.218],[-68.626,-16.21],[-68.612,-16.218],[-68.603,-16.231],[-68.577,-16.253],[-68.589,-16.282],[-68.601,-16.284],[-68.6,-16.305],[-68.582,-16.326],[-68.639,-16.33],[-68.692,-16.312],[-68.732,-16.334],[-68.704,-16.339],[-68.687,-16.34],[-68.684,-16.351],[-68.72,-16.366],[-68.738,-16.382],[-68.764,-16.416],[-68.8,-16.421],[-68.853,-16.408],[-68.925,-16.423],[-68.942,-16.458],[-68.867,-16.471],[-68.853,-16.532],[-68.863,-16.601],[-68.96,-16.584],[-69.006,-16.56],[-69.048,-16.546],[-69.094,-16.474],[-69.052,-16.425],[-69.037,-16.398],[-69.031,-16.341],[-69.053,-16.29],[-69.071,-16.257],[-69.046,-16.264],[-69.024,-16.265],[-69.007,-16.263],[-68.987,-16.261],[-68.964,-16.226],[-68.95,-16.209],[-68.892,-16.257],[-68.883,-16.265],[-68.859,-16.262],[-68.843,-16.248],[-68.861,-16.236],[-68.961,-16.174],[-68.986,-16.152],[-69.016,-16.112],[-69.096,-16.073],[-69.12,-16.053],[-69.127,-16.079],[-69.082,-16.121],[-69.09,-16.144],[-69.103,-16.17],[-69.135,-16.194],[-69.101,-16.203],[-69.113,-16.235],[-69.137,-16.252],[-69.25,-16.265],[-69.256,-16.276],[-69.267,-16.287],[-69.285,-16.278],[-69.295,-16.265]];
+const $=i=>document.getElementById(i);
+const fmt=(v,d=0)=>v.toLocaleString('es-PE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const gauss=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())};
+
+/* ---------- escenario y navegación ---------- */
+const stage=$('stage'),slides=[...document.querySelectorAll('.slide')];let cur=-1,anim=null;
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+function go(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;
+  slides.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('past',k<i)});cur=i;
+  $('count').textContent=(i+1)+' / '+slides.length;$('bar').style.width=((i+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#s'+(i+1))}catch(e){}
+  if(anim&&anim.stop)anim.stop();anim=null;const a=slides[i].dataset.anim;if(a&&A[a])anim=A[a]();
+  slides[i].querySelectorAll('[data-count]').forEach(countUp);
+}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+$('fs').onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>{})};
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1)});
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});addEventListener('touchend',e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50&&slides[cur].dataset.anim!=='live')go(cur+(d<0?1:-1));tx=null});
+function countUp(el){const t=+el.dataset.count,sep=el.hasAttribute('data-sep'),t0=performance.now(),D=reduce?0:1600;
+  const f=n=>{const k=D?Math.min(1,(n-t0)/D):1,e=1-Math.pow(1-k,3),v=Math.round(t*e);el.textContent=sep?fmt(v):String(v).replace('-','−');if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function loop(fn){let on=true,prev=performance.now();const f=t=>{if(!on)return;const dt=Math.min(.05,(t-prev)/1000);prev=t;fn(dt,t);requestAnimationFrame(f)};requestAnimationFrame(f);return{stop(){on=false}}}
+
+/* ---------- fondo de curvas de nivel ---------- */
+{let s='';for(let k=0;k<14;k++){let d='M0,'+(70+k*60);for(let x=0;x<=1600;x+=40){const y=70+k*60+Math.sin(x/170+k*.9)*22+Math.sin(x/61+k)*6;d+=`L${x},${y.toFixed(1)}`}s+=`<path d="${d}" fill="none" stroke="#1f4a6a" stroke-width="1.2"/>`}$('topo').innerHTML=s}
+
+/* ---------- perfil de una laguna (corte) ---------- */
+const SURF=110,BX0=60,BX1=740;
+const prof=x=>{const u=(x-400)/330;if(Math.abs(u)>=1)return 0;return 225*Math.pow(1-u*u,.75)*(1+.25*Math.sin(u*3.2+.6))};
+let EXACT=0;for(let x=0;x<800;x+=.25)EXACT+=prof(x)*.25;
+const PXA=0.5*0.05,PXV=0.05; // 1 px horizontal = 0.5 m, 1 px vertical = 0.05 m
+let PMAX=0;for(let x=0;x<800;x++)PMAX=Math.max(PMAX,prof(x));
+function drawSection(c){
+  c.clearRect(0,0,800,440);
+  const g=c.createLinearGradient(0,0,0,440);g.addColorStop(0,'#0a2a44');g.addColorStop(1,'#03101b');c.fillStyle=g;c.fillRect(0,0,800,440);
+  c.beginPath();c.moveTo(0,SURF);for(let x=0;x<=800;x+=4)c.lineTo(x,SURF+prof(x));c.lineTo(800,440);c.lineTo(0,440);c.closePath();c.fillStyle='#5a4530';c.fill();
+  c.beginPath();c.moveTo(0,SURF);for(let x=0;x<=800;x+=4)c.lineTo(x,SURF+prof(x));c.closePath();
+  const w=c.createLinearGradient(0,SURF,0,SURF+PMAX);w.addColorStop(0,'#2b8fe0cc');w.addColorStop(1,'#0b3f75cc');c.fillStyle=w;c.fill();
+  c.strokeStyle='#9fd8ff';c.lineWidth=2;c.beginPath();c.moveTo(0,SURF);c.lineTo(800,SURF);c.stroke();
+  c.fillStyle='#e8bf52';c.fillRect(0,SURF-6,800,3);c.fillStyle='#c9a64a';c.fillRect(0,SURF-6,BX0-20,6);
+}
+const A={};
+A.cover=()=>{
+  const cv=$('cvCover'),c=cv.getContext('2d');const lon0=-69.33,lat0=-15.9,k=380,cx=1180,cy=470,cos=Math.cos(lat0*Math.PI/180);
+  const P=TITI.map(([lo,la])=>[cx+(lo-lon0)*cos*k,cy-(la-lat0)*k]);
+  const bb=P.reduce((b,[x,y])=>[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)],[1e9,1e9,-1e9,-1e9]);
+  const inside=(x,y)=>{let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o};
+  const acc=document.createElement('canvas');acc.width=1600;acc.height=900;const a=acc.getContext('2d');
+  let fall=[],n=0,hit=0;
+  const draw=(dt,t)=>{
+    for(let i=0;i<(reduce?0:9);i++){const x=bb[0]-30+Math.random()*(bb[2]-bb[0]+60),y=bb[1]-30+Math.random()*(bb[3]-bb[1]+60);fall.push({x,y,h:y-300-Math.random()*300,v:600+Math.random()*500})}
+    c.clearRect(0,0,1600,900);
+    if(n>9000){a.fillStyle='rgba(4,18,31,.02)';a.fillRect(0,0,1600,900)}
+    c.drawImage(acc,0,0);
+    c.save();c.beginPath();P.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.strokeStyle='#5fd3ff';c.lineWidth=2.5;c.shadowColor='#5fd3ff';c.shadowBlur=24+10*Math.sin(t/600);c.stroke();c.restore();
+    c.fillStyle='#ffffff';
+    fall=fall.filter(p=>{p.h+=p.v*dt;if(p.h>=p.y){n++;const ins=inside(p.x,p.y);if(ins)hit++;a.fillStyle=ins?'#5fd3ff':'#e8bf5280';a.fillRect(p.x-1.6,p.y-1.6,3.2,3.2);return false}c.globalAlpha=.9;c.fillRect(p.x-1,p.h-6,2,8);c.globalAlpha=1;return true});
+  };
+  if(reduce){for(let i=0;i<6000;i++){const x=bb[0]+Math.random()*(bb[2]-bb[0]),y=bb[1]+Math.random()*(bb[3]-bb[1]);a.fillStyle=inside(x,y)?'#5fd3ff':'#e8bf5280';a.fillRect(x-1.6,y-1.6,3.2,3.2)}}
+  return loop(draw);
+};
+A.num=()=>{
+  const c=$('cvNum').getContext('2d');let S=[],cur=null,sum=0,n=0,wait=0;
+  return loop(dt=>{
+    drawSection(c);
+    c.setLineDash([8,6]);c.strokeStyle='#ffffff55';c.strokeRect(BX0,SURF-20,BX1-BX0,PMAX+40);c.setLineDash([]);
+    for(const s of S){c.strokeStyle='#5fd3ffaa';c.lineWidth=2;c.beginPath();c.moveTo(s.x,SURF);c.lineTo(s.x,SURF+s.h);c.stroke();c.fillStyle='#5fd3ff';c.beginPath();c.arc(s.x,SURF+s.h,4,0,7);c.fill()}
+    if(!cur&&(wait-=dt)<=0){if(S.length>=70){S=[];sum=0;n=0}const x=BX0+Math.random()*(BX1-BX0);cur={x,h:prof(x),d:0}}
+    if(cur){cur.d+=dt*(reduce?1e4:900);const d=Math.min(cur.d,cur.h);c.strokeStyle='#ffffff';c.lineWidth=3;c.beginPath();c.moveTo(cur.x,SURF-30);c.lineTo(cur.x,SURF+d);c.stroke();c.fillStyle='#e8bf52';c.fillRect(cur.x-12,SURF-40,24,12);
+      if(cur.d>=cur.h){S.push(cur);sum+=cur.h;n++;cur=null;wait=S.length<10?.25:.08}}
+    const mean=n?sum/n:0;
+    c.strokeStyle='#e8bf52';c.lineWidth=3;c.setLineDash([12,8]);c.beginPath();c.moveTo(BX0,SURF+mean);c.lineTo(BX1,SURF+mean);c.stroke();c.setLineDash([]);
+    c.fillStyle='#e8bf52';c.font='600 18px Inter';c.fillText('profundidad media',BX1-170,SURF+mean-8);
+    $('nN').textContent=n;$('nH').textContent=fmt(mean*PXV,2);$('nV').textContent=fmt((BX1-BX0)*mean*PXA);
+  });
+};
+A.hit=()=>{
+  const c=$('cvHit').getContext('2d'),acc=document.createElement('canvas');acc.width=800;acc.height=440;const a=acc.getContext('2d');
+  const y0=SURF,y1=SURF+PMAX+4;let fall=[],n=0,h=0,t0=0;const real=EXACT*PXA;$('hR').textContent=fmt(real);
+  return loop(dt=>{
+    t0+=dt;const rate=Math.min(40,1+t0*6);
+    for(let i=0;i<rate;i++){const x=BX0+Math.random()*(BX1-BX0),y=y0+Math.random()*(y1-y0);if(reduce){land(x,y)}else fall.push({x,y,hy:-10-Math.random()*60})}
+    if(n>6000){a.clearRect(0,0,800,440);n=0;h=0;t0=0}
+    drawSection(c);c.drawImage(acc,0,0);
+    c.strokeStyle='#ffffff';c.lineWidth=2;c.setLineDash([10,6]);c.strokeRect(BX0,y0,BX1-BX0,y1-y0);c.setLineDash([]);
+    c.fillStyle='#fff';c.font='600 18px Inter';c.fillText('caja',BX0+8,y1+24);
+    c.fillStyle='#ffffff';fall=fall.filter(p=>{p.hy+=dt*900;if(p.hy>=p.y){land(p.x,p.y);return false}c.fillRect(p.x-1,p.hy-7,2,9);return true});
+    const est=(BX1-BX0)*(y1-y0)*PXA*(n?h/n:0);
+    $('hN').textContent=fmt(n);$('hIn').textContent=fmt(h);$('hE').textContent=fmt(est);
+  });
+  function land(x,y){n++;const ins=y<SURF+prof(x);if(ins)h++;a.fillStyle=ins?'#5fd3ff':'#e8bf52';a.beginPath();a.arc(x,y,2.4,0,7);a.fill()}
+};
+A.conv=()=>{
+  const c=$('cvConv').getContext('2d'),W=900,H=520,m={l:90,r:30,t:30,b:70};const ns=[10,30,100,300,1000,3000,10000,30000],R=200;
+  const boxA=(BX1-BX0)*(PMAX+4),p=EXACT/boxA,res=[];let k=0,tm=0,prog=0;
+  const lx=n=>m.l+(Math.log10(n)-1)/(Math.log10(30000)-1)*(W-m.l-m.r),ly=e=>m.t+(1-(Math.log10(e)+3.3)/3.3)*(H-m.t-m.b);
+  function exp(n){let s=0;for(let r=0;r<R;r++){let hh=0;for(let i=0;i<n;i++){const x=BX0+Math.random()*(BX1-BX0),y=Math.random()*(PMAX+4);if(y<prof(x))hh++}s+=Math.abs(hh/n*boxA-EXACT)/EXACT}return s/R}
+  $('convTxt').innerHTML='';
+  return loop(dt=>{
+    tm+=dt;if(k<ns.length&&tm>(reduce?0:.45)){tm=0;res.push([ns[k],exp(ns[k])]);k++;if(k===ns.length){const a=res[2],b=res[6];$('convTxt').innerHTML=`<div><b class="cy">${fmt(100*a[1],1)}%</b>error con 100 puntos</div><div><b class="cy">${fmt(100*b[1],2)}%</b>error con 10 000</div>`}}
+    prog=Math.min(1,prog+dt*.8);
+    c.clearRect(0,0,W,H);c.font='500 17px Inter';c.fillStyle='#93abbd';c.strokeStyle='#18374f';c.lineWidth=1;
+    for(const n of ns){c.beginPath();c.moveTo(lx(n),m.t);c.lineTo(lx(n),H-m.b);c.stroke();c.textAlign='center';c.fillText(fmt(n),lx(n),H-m.b+28)}
+    for(const e of [.001,.01,.1,1]){c.beginPath();c.moveTo(m.l,ly(e));c.lineTo(W-m.r,ly(e));c.stroke();c.textAlign='right';c.fillText(fmt(100*e,e<.01?1:0)+'%',m.l-12,ly(e)+6)}
+    c.textAlign='center';c.fillText('puntos lanzados (n)',(W+m.l)/2,H-18);
+    c.save();c.translate(24,(H)/2);c.rotate(-Math.PI/2);c.fillText('error relativo medio',0,0);c.restore();
+    c.strokeStyle='#e8bf52';c.lineWidth=3;c.setLineDash([10,8]);c.beginPath();
+    for(let i=0;i<=60*prog;i++){const n=10*Math.pow(3000,i/60),e=.798*Math.sqrt(p*(1-p)/n)/p;i?c.lineTo(lx(n),ly(e)):c.moveTo(lx(n),ly(e))}c.stroke();c.setLineDash([]);
+    c.fillStyle='#e8bf52';c.textAlign='left';c.font='700 19px Inter';c.fillText('teoría: 1/√n',lx(1000)+10,ly(.798*Math.sqrt(p*(1-p)/1000)/p)+40);
+    c.strokeStyle='#5fd3ff';c.lineWidth=4;c.beginPath();res.forEach(([n,e],i)=>i?c.lineTo(lx(n),ly(e)):c.moveTo(lx(n),ly(e)));c.stroke();
+    for(const[n,e]of res){c.fillStyle='#5fd3ff';c.shadowColor='#5fd3ff';c.shadowBlur=16;c.beginPath();c.arc(lx(n),ly(e),7,0,7);c.fill();c.shadowBlur=0}
+    if(res.length){const[n,e]=res[0];c.fillStyle='#5fd3ff';c.font='700 19px Inter';c.fillText('medido',lx(n)+14,ly(e)-10)}
+  });
+};
+A.sort=()=>{
+  const c=$('cvSort').getContext('2d'),W=900,H=460;const base=Array.from({length:40},()=>+(0.5+Math.random()*13).toFixed(2));let runs=[];
+  let T,ops,oi,comp,hl,done,lo;
+  function start(){T=base.map((v,i)=>({v,id:i}));ops=[];comp=0;oi=0;done=false;
+    const sw=(i,j)=>{const t=T[i];T[i]=T[j];T[j]=t;ops.push(['s',i,j])};
+    const qs=(i,j)=>{if(i>=j){if(i===j)ops.push(['f',i]);return}const r=i+Math.floor(Math.random()*(j-i+1));ops.push(['p',r]);sw(i,r);const pv=T[i].v;let l=i;for(let k=i+1;k<=j;k++){ops.push(['c',k,i]);if(T[k].v>pv){l++;sw(l,k)}}sw(i,l);ops.push(['f',l]);qs(i,l-1);qs(l+1,j)};
+    qs(0,T.length-1);T=base.map((v,i)=>({v,id:i}));hl={};lo=new Set();}
+  start();$('sAgain').onclick=()=>{start()};
+  return loop(()=>{
+    const per=reduce?1e4:2;
+    for(let q=0;q<per&&oi<ops.length;q++){const o=ops[oi++];hl={};if(o[0]==='s'){const t=T[o[1]];T[o[1]]=T[o[2]];T[o[2]]=t;hl[o[1]]=hl[o[2]]='#ffffff'}else if(o[0]==='c'){comp++;hl[o[1]]='#e8bf52';hl[o[2]]='#ff6a4d'}else if(o[0]==='p'){hl[o[1]]='#ff6a4d'}else if(o[0]==='f')lo.add(o[1])}
+    if(oi>=ops.length&&!done){done=true;for(let i=0;i<T.length;i++)lo.add(i);runs.push(comp);if(runs.length>6)runs.shift();$('sR').textContent=runs.join(' · ')}
+    c.clearRect(0,0,W,H);const bw=W/T.length;
+    T.forEach((s,i)=>{const h=s.v/14*(H-40);c.fillStyle=hl[i]||(lo.has(i)?'#5fd3ff':'#2b5f86');if(hl[i]){c.shadowColor=hl[i];c.shadowBlur=18}c.fillRect(i*bw+3,H-h,bw-6,h);c.shadowBlur=0});
+    $('sC').textContent=comp;
+  });
+};
+/* ---------- modelo del Titicaca (mismo que el simulador) ---------- */
+const TB={P:744,sP:144,Q:958,sQ:392,E:1616,O:121,sill:3807.5,low:3806.7,high:3811.8,mean:3809.7},RHO=.7;
+const tStep=(h,k,f)=>{const z1=gauss(),z2=gauss(),P=Math.max(0,f*TB.P+TB.sP*z1),Q=Math.max(0,f*TB.Q+TB.sQ*(RHO*z1+Math.sqrt(1-RHO*RHO)*z2)),O=h>TB.sill?k*TB.O*((h-TB.sill)/2.2)**3:0;return h+(P+Q-TB.E-O)/1000};
+let CAL=null,RES=null;
+function calib(){if(CAL)return CAL;const run=(k,Y)=>{let h=TB.mean,s=0;for(let y=0;y<Y;y++){h=tStep(h,k,1);s+=h}return s/Y};
+  let lo=.05,hi=3;for(let i=0;i<22;i++){const k=(lo+hi)/2;if(run(k,20000)>TB.mean)lo=k;else hi=k}const k=(lo+hi)/2;
+  const C=1000,rg=[];let h=TB.mean,s=0;for(let c=0;c<C;c++){let mn=1e9,mx=-1e9;for(let y=0;y<100;y++){h=tStep(h,k,1);s+=h;mn=Math.min(mn,h);mx=Math.max(mx,h)}rg.push(mx-mn)}rg.sort((a,b)=>a-b);
+  return CAL={k,mean:s/(C*100),range:rg[C/2]}}
+function forecast(){if(RES)return RES;const c=calib(),N=10000,Y=10,h0=3808.53,lev=new Float32Array(N*Y);let a=0,b=0,d=0;
+  for(let r=0;r<N;r++){let h=h0,s=0,l=0,x=0;for(let y=0;y<Y;y++){h=tStep(h,c.k,1);lev[y*N+r]=h;if(h<TB.sill)s=1;if(h<TB.low)l=1;if(h>TB.high)x=1}a+=s;b+=l;d+=x}
+  const band=[[h0,h0,h0]];for(let y=0;y<Y;y++){const q=Array.from(lev.subarray(y*N,y*N+N)).sort((u,v)=>u-v);band.push([q[N*.1|0],q[N*.5|0],q[N*.9|0]])}
+  return RES={pS:a/N,pL:b/N,pH:d/N,band}}
+function setNum(el,v,d){const t0=performance.now(),D=reduce?0:1400;const f=n=>{const k=D?Math.min(1,(n-t0)/D):1,e=1-Math.pow(1-k,3);el.textContent=fmt(v*e,d);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+A.val=()=>{setTimeout(()=>{const c=calib();setNum($('vMean'),c.mean,2);setNum($('vRange'),c.range,1)},50);return null};
+A.res=()=>{setTimeout(()=>{const r=forecast();setNum($('rS'),100*r.pS,0);setNum($('rL'),100*r.pL,1);setNum($('rH'),100*r.pH,1);drawFanR(r)},50);return null};
+function drawFanR(r){
+  const W=860,H=560,m={l:90,r:20,t:20,b:50},b=r.band,Y=b.length-1;const y0=TB.low-.5,y1=TB.high+.5;
+  const X=i=>m.l+i/Y*(W-m.l-m.r),Yp=v=>m.t+(1-(v-y0)/(y1-y0))*(H-m.t-m.b);
+  let s='';for(let v=Math.ceil(y0);v<=y1;v++)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yp(v)}" y2="${Yp(v)}" stroke="#18374f"/><text x="${m.l-12}" y="${Yp(v)+6}" text-anchor="end" fill="#93abbd" font-size="18">${fmt(v)}</text>`;
+  for(let i=0;i<=Y;i+=2)s+=`<text x="${X(i)}" y="${H-14}" text-anchor="middle" fill="#93abbd" font-size="18">${2026+i}</text>`;
+  for(const[v,t,c]of[[TB.high,'inundación de 1986','#5fd3ff'],[TB.sill,'umbral del Desaguadero','#e8bf52'],[TB.low,'sequía de 1943','#ff6a4d']])s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yp(v)}" y2="${Yp(v)}" stroke="${c}" stroke-width="2" stroke-dasharray="8 6"/><text x="${W-m.r}" y="${Yp(v)-8}" text-anchor="end" fill="${c}" font-size="18" font-weight="700">${t}</text>`;
+  s+=`<path class="band" d="M${b.map((q,i)=>X(i)+','+Yp(q[2])).join('L')}L${b.map((q,i)=>[i,q]).reverse().map(([i,q])=>X(i)+','+Yp(q[0])).join('L')}Z" fill="#2b8fe0" opacity="0"><animate attributeName="opacity" from="0" to=".35" dur="1.6s" begin=".3s" fill="freeze"/></path>`;
+  s+=`<path d="M${b.map((q,i)=>X(i)+','+Yp(q[1])).join('L')}" fill="none" stroke="#5fd3ff" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" from="1" to="0" dur="1.8s" fill="freeze"/></path>`;
+  s+=`<text x="${X(5)}" y="${Yp(b[5][1])-14}" fill="#5fd3ff" font-size="19" font-weight="700" text-anchor="middle">nivel mediano</text><text x="${X(7)}" y="${Yp(b[7][0])+26}" fill="#9fd8ff" font-size="17" text-anchor="middle">80% de los futuros, en la franja</text>`;
+  $('fanR').innerHTML=s;
+}
+A.live=()=>{const f=$('frame');if(!f.src)f.src='sim.html';return null};
+
+const h=parseInt((location.hash.match(/^#s(\d+)$/)||[])[1]||'1',10);go(h-1);
+}
+</script>
+</body></html>
