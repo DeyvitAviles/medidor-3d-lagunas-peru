@@ -11,11 +11,14 @@ Mide cuánta agua tiene una laguna y qué riesgo corre usando tres algoritmos pr
 
 ## Contenido
 
+- `index.html`: portada con enlaces a la exposición y al simulador.
 - `simulador/index.html`: simulador 3D (Three.js). Mapa del Perú, puntos al azar que caen sobre la laguna, volumen ± error y semáforo de riesgo.
 - `diapositivas/index.html`: exposición en HTML con animaciones; la diapositiva 12 incluye el simulador (`diapositivas/sim.html`).
 - `cpp/lagunas.cpp`: los tres algoritmos en C++ con los datos oficiales.
 
 ## Cómo usarlo
+
+- En línea (GitHub Pages): `https://deyvitaviles.github.io/medidor-3d-lagunas-peru/` muestra una portada con enlaces a la exposición y al simulador.
 
 - Abrir `simulador/index.html` o `diapositivas/index.html` en el navegador (necesita internet para cargar Three.js y las fuentes). En las diapositivas: flechas del teclado o deslizar; botón de pantalla completa.
 - C++:
