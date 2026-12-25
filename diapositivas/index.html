@@ -6,11 +6,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#04121f;--bg2:#082238;--ink:#eaf4fb;--mute:#93abbd;--lake:#2b8fe0;--cyan:#5fd3ff;--straw:#e8bf52;--red:#ff6a4d;--green:#3ccf7e;--line:#18374f}
+:root{--bg:#04121f;--bg2:#082238;--ink:#eaf4fb;--mute:#a9c0d1;--lake:#2b8fe0;--cyan:#5fd3ff;--straw:#e8bf52;--red:#ff6a4d;--green:#3ccf7e;--line:#18374f}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#020a12;color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
-#deck{position:fixed;inset:0;display:grid;place-items:center}
-#stage{position:relative;width:1600px;height:900px;transform-origin:center;background:radial-gradient(120% 90% at 70% 10%,#0b2c47 0%,var(--bg) 55%,#020a12 100%);overflow:hidden;border-radius:6px}
+#deck{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;transform:translate(-50%,-50%);background:radial-gradient(120% 90% at 70% 10%,#0b2c47 0%,var(--bg) 55%,#020a12 100%);overflow:hidden;border-radius:6px}
 #topo{position:absolute;inset:0;opacity:.35;pointer-events:none}
 .slide{position:absolute;inset:0;padding:70px 90px 80px;visibility:hidden;opacity:0;transition:opacity .6s,visibility 0s .6s,transform .8s cubic-bezier(.2,.8,.2,1),filter .6s;transform:scale(1.04);filter:blur(8px)}
 .slide.on{visibility:visible;opacity:1;transform:none;filter:none;transition:opacity .6s,visibility 0s,transform .8s cubic-bezier(.2,.8,.2,1),filter .6s}
@@ -73,8 +73,13 @@ ul.big li.x::before{background:var(--red);box-shadow:0 0 18px var(--red)}
 .btn{font:700 20px Inter,sans-serif;padding:12px 22px;border-radius:12px;border:0;background:var(--lake);color:#fff;cursor:pointer;margin-top:16px}
 .glow{text-shadow:0 0 40px #5fd3ff88}
 @media(prefers-reduced-motion:reduce){.slide,.slide .a,.slide.on .a,.slide.on .pop,.flow .bar{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}
+#rot{display:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#0b2639;border:1px solid var(--line);color:var(--ink);font-size:15px;padding:10px 16px;border-radius:99px;z-index:6;width:max-content;max-width:90vw;text-align:center}
+body.port #rot{display:block;animation:rf 6s forwards}
+@media(max-height:520px){#ui{bottom:6px;right:6px;opacity:.55}#ui button{min-height:36px;min-width:36px;font-size:13px;padding:0 10px}#count{bottom:12px;font-size:13px}}
+@keyframes rf{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 </style></head><body>
 <div id="bar"></div>
+<div id="rot">Gira el celular para ver las diapositivas más grandes</div>
 <div id="deck"><div id="stage">
 <svg id="topo" viewBox="0 0 1600 900" preserveAspectRatio="none"></svg>
 
@@ -313,7 +318,7 @@ const gauss=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u
 
 /* ---------- escenario y navegación ---------- */
 const stage=$('stage'),slides=[...document.querySelectorAll('.slide')];let cur=-1,anim=null;
-function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`scale(${s})`}
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(-50%,-50%) scale(${s})`;document.body.classList.toggle('port',innerHeight>innerWidth*1.1)}
 addEventListener('resize',fit);fit();
 function go(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;
   slides.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('past',k<i)});cur=i;
